@@ -16,6 +16,8 @@ class ActivityLogDocument(BaseModel):
     task_id: PyObjectId | None = None
     actor_id: PyObjectId
     action: ActivityAction
+    old_value: Any = None
+    new_value: Any = None
     details: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=utc_now)
 
