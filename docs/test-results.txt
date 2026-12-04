@@ -1,0 +1,117 @@
+============================= test session starts =============================
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\DELL\Desktop\appzeon\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\DELL\Desktop\appzeon\backend
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0, asyncio-1.5.0, cov-7.1.0
+asyncio: mode=auto, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 54 items
+
+tests/test_auth.py::test_register_creates_developer_even_if_role_supplied PASSED [  1%]
+tests/test_auth.py::test_register_duplicate_email_returns_409 PASSED     [  3%]
+tests/test_auth.py::test_login_success_and_me PASSED                     [  5%]
+tests/test_auth.py::test_login_unknown_user_and_wrong_password PASSED    [  7%]
+tests/test_auth.py::test_missing_and_invalid_token_rejected PASSED       [  9%]
+tests/test_auth.py::test_rbac_blocks_developer_and_allows_admin PASSED   [ 11%]
+tests/test_auth.py::test_inactive_user_rejected_on_requests PASSED       [ 12%]
+tests/test_auth.py::test_change_password_flow PASSED                     [ 14%]
+tests/test_auth.py::test_expired_and_tampered_tokens_rejected PASSED     [ 16%]
+tests/test_auth.py::test_admin_deactivated_user_token_and_login_rejected PASSED [ 18%]
+tests/test_comments_activity.py::test_comments_permissions_ordering_and_validation PASSED [ 20%]
+tests/test_comments_activity.py::test_activity_logging_on_status_assignment_and_projects PASSED [ 22%]
+tests/test_dashboard.py::test_dashboards_empty_and_role_guards PASSED    [ 24%]
+tests/test_dashboard.py::test_dashboards_aggregate_real_data_per_role PASSED [ 25%]
+tests/test_projects.py::test_project_crud_and_cascade_task_delete PASSED [ 27%]
+tests/test_projects.py::test_project_validation_and_role_access PASSED   [ 29%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/users-pm1] PASSED [ 31%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/users-dev1] PASSED [ 33%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[POST-/users-pm1] PASSED [ 35%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[POST-/users-dev1] PASSED [ 37%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/users/{user_id}-pm1] PASSED [ 38%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/users/{user_id}-dev1] PASSED [ 40%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[PUT-/users/{user_id}-pm1] PASSED [ 42%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[PUT-/users/{user_id}-dev1] PASSED [ 44%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[DELETE-/users/{user_id}-pm1] PASSED [ 46%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[DELETE-/users/{user_id}-dev1] PASSED [ 48%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/users/developers-dev1] PASSED [ 50%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[POST-/projects-pm1] PASSED [ 51%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[POST-/projects-dev1] PASSED [ 53%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[PUT-/projects/{project_id}-dev1] PASSED [ 55%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[DELETE-/projects/{project_id}-pm1] PASSED [ 57%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[DELETE-/projects/{project_id}-dev1] PASSED [ 59%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[POST-/tasks-dev1] PASSED [ 61%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[PUT-/tasks/{task_id}-dev1] PASSED [ 62%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[DELETE-/tasks/{task_id}-dev1] PASSED [ 64%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/activity-pm1] PASSED [ 66%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/activity-dev1] PASSED [ 68%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/dashboard/admin-pm1] PASSED [ 70%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/dashboard/admin-dev1] PASSED [ 72%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/dashboard/manager-admin] PASSED [ 74%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/dashboard/manager-dev1] PASSED [ 75%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/dashboard/developer-admin] PASSED [ 77%]
+tests/test_rbac_and_idor.py::test_role_restricted_endpoints_return_403[GET-/dashboard/developer-pm1] PASSED [ 79%]
+tests/test_rbac_and_idor.py::test_developer_cannot_access_other_developers_task_idor PASSED [ 81%]
+tests/test_rbac_and_idor.py::test_pm_cannot_access_other_pms_project_or_task_idor PASSED [ 83%]
+tests/test_tasks.py::test_task_crud_assignment_and_validation PASSED     [ 85%]
+tests/test_tasks.py::test_task_authorization_and_status_workflow PASSED  [ 87%]
+tests/test_tasks.py::test_task_overdue_filter_and_pagination PASSED      [ 88%]
+tests/test_users.py::test_admin_user_crud_and_filters PASSED             [ 90%]
+tests/test_users.py::test_admin_cannot_deactivate_or_delete_self PASSED  [ 92%]
+tests/test_users.py::test_user_endpoints_role_guards_and_developers_list PASSED [ 94%]
+tests/test_validation_and_security.py::test_invalid_inputs_and_pagination_limits PASSED [ 96%]
+tests/test_validation_and_security.py::test_password_hash_never_exposed_in_responses PASSED [ 98%]
+tests/test_validation_and_security.py::test_list_search_filters_and_sorting PASSED [100%]
+
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.10.11-final-0 _______________
+
+Name                                Stmts   Miss  Cover   Missing
+-----------------------------------------------------------------
+app\__init__.py                         0      0   100%
+app\core\__init__.py                    0      0   100%
+app\core\config.py                     25      0   100%
+app\core\database.py                   45     20    56%   169-174, 180-183, 188-190, 195-198, 209-212
+app\core\dependencies.py               29      1    97%   30
+app\core\exceptions.py                 45      2    96%   61, 82
+app\core\security.py                   27      1    96%   50
+app\main.py                            27      5    81%   16-18, 49-50
+app\models\__init__.py                  7      0   100%
+app\models\activity_log.py             19      0   100%
+app\models\comment.py                  20      1    95%   25
+app\models\enums.py                    34      0   100%
+app\models\project.py                  31      2    94%   30, 36
+app\models\task.py                     31      2    94%   31, 37
+app\models\user.py                     26      1    96%   27
+app\routers\__init__.py                 0      0   100%
+app\routers\activity.py                16      0   100%
+app\routers\auth.py                    20      0   100%
+app\routers\comments.py                18      0   100%
+app\routers\dashboard.py               18      0   100%
+app\routers\projects.py                27      0   100%
+app\routers\tasks.py                   29      0   100%
+app\routers\users.py                   28      0   100%
+app\schemas\__init__.py                 0      0   100%
+app\schemas\activity.py                34      2    94%   35-36
+app\schemas\auth.py                    45      1    98%   18
+app\schemas\comment.py                 27      0   100%
+app\schemas\common.py                   8      0   100%
+app\schemas\dashboard.py               41      0   100%
+app\schemas\project.py                 66      3    95%   47, 50, 56
+app\schemas\task.py                    75      4    95%   25, 49, 52, 58
+app\schemas\user.py                    42     10    76%   18, 36-41, 46-48
+app\services\__init__.py                0      0   100%
+app\services\activity_service.py       37      0   100%
+app\services\auth_service.py           34      2    94%   65, 71
+app\services\comment_service.py        35      1    97%   70
+app\services\dashboard_service.py      50      0   100%
+app\services\project_service.py       149     15    90%   34, 43, 48, 125, 127, 137, 176, 186-187, 195, 212-213, 215-216, 251
+app\services\task_service.py          185     22    88%   38, 40, 48, 58, 154-158, 163, 169, 183, 221-222, 228, 234, 244, 253, 288-289, 291-292
+app\services\user_service.py           70      8    89%   37, 78-79, 102, 109, 117-118, 134
+app\utils\__init__.py                   0      0   100%
+app\utils\dates.py                     21      6    71%   17, 19, 24-27
+app\utils\object_id.py                 18      3    83%   13-15
+app\utils\pagination.py                24      3    88%   19, 36, 51
+-----------------------------------------------------------------
+TOTAL                                1483    115    92%
+======================= 54 passed in 120.64s (0:02:00) ========================
