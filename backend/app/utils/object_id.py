@@ -4,6 +4,8 @@ from typing import Annotated, Any
 from bson import ObjectId
 from pydantic import BeforeValidator, PlainSerializer, WithJsonSchema
 
+from app.core.exceptions import BadRequestException
+
 
 def validate_object_id(value: Any) -> ObjectId:
     if isinstance(value, ObjectId):
@@ -11,6 +13,13 @@ def validate_object_id(value: Any) -> ObjectId:
     if isinstance(value, str) and ObjectId.is_valid(value):
         return ObjectId(value)
     raise ValueError("Invalid ObjectId")
+
+
+def parse_object_id(value: str, label: str = "id") -> ObjectId:
+    """Parse a string into ObjectId or raise BadRequestException."""
+    if not ObjectId.is_valid(value):
+        raise BadRequestException(f"Invalid {label}")
+    return ObjectId(value)
 
 
 PyObjectId = Annotated[
