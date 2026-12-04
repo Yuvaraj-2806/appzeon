@@ -13,6 +13,12 @@ import { getRoleHomePath } from "@/lib/formatters";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 
+const DEMO_ACCOUNTS = [
+  { label: "Admin", email: "admin@appzeon.com", password: "Admin@12345" },
+  { label: "Project Manager", email: "pm@appzeon.com", password: "Manager@12345" },
+  { label: "Developer", email: "dev@appzeon.com", password: "Developer@12345" },
+];
+
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
   password: z.string().min(1, "Password is required"),
@@ -27,10 +33,14 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: {
+      email: DEMO_ACCOUNTS[0].email,
+      password: DEMO_ACCOUNTS[0].password,
+    },
   });
 
   useEffect(() => {
@@ -38,6 +48,12 @@ export default function LoginPage() {
       router.replace(getRoleHomePath(user.role));
     }
   }, [user, loading, router]);
+
+  function fillDemo(account) {
+    setValue("email", account.email, { shouldValidate: true });
+    setValue("password", account.password, { shouldValidate: true });
+    setServerError("");
+  }
 
   async function onSubmit(values) {
     setServerError("");
@@ -90,6 +106,23 @@ export default function LoginPage() {
             Sign in
           </Button>
         </form>
+
+        <div className="mt-5 pt-4 border-t border-slate-100">
+          <p className="text-xs font-medium text-slate-500 mb-2">Demo accounts</p>
+          <div className="grid grid-cols-3 gap-2">
+            {DEMO_ACCOUNTS.map((account) => (
+              <Button
+                key={account.label}
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => fillDemo(account)}
+              >
+                {account.label}
+              </Button>
+            ))}
+          </div>
+        </div>
 
         <p className="mt-5 text-center text-sm text-slate-600">
           Need an account?{" "}
