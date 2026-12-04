@@ -1,5 +1,6 @@
 import os
 from collections.abc import AsyncGenerator
+from datetime import timedelta
 
 import pytest
 from fastapi import Depends
@@ -13,7 +14,7 @@ from app.core.database import ensure_collections_and_indexes, get_database  # no
 from app.core.dependencies import require_roles  # noqa: E402
 from app.core.security import create_access_token, hash_password  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import UserDocument, UserRole  # noqa: E402
+from app.models import ProjectDocument, ProjectStatus, TaskDocument, TaskPriority, TaskStatus, UserDocument, UserRole  # noqa: E402
 from app.schemas.auth import UserResponse  # noqa: E402
 from app.utils.object_id import utc_now  # noqa: E402
 
@@ -87,3 +88,71 @@ async def seed_user(
     user_id = str(user.id)
     token = create_access_token(user_id, role.value)
     return user_id, {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+async def seeded_users(test_db: AsyncIOMotorDatabase) -> dict[str, dict]:
+    """Seed one admin, two project managers, and two developers with auth headers."""
+    admin_id, admin_h = await seed_user(test_db, "Fixture Admin", "fx.admin@appzeon.com", UserRole.ADMIN)
+    pm1_id, pm1_h = await seed_user(test_db, "Fixture PM1", "fx.pm1@appzeon.com", UserRole.PROJECT_MANAGER)
+    pm2_id, pm2_h = await seed_user(test_db, "Fixture PM2", "fx.pm2@appzeon.com", UserRole.PROJECT_MANAGER)
+    dev1_id, dev1_h = await seed_user(test_db, "Fixture Dev1", "fx.dev1@appzeon.com", UserRole.DEVELOPER)
+    dev2_id, dev2_h = await seed_user(test_db, "Fixture Dev2", "fx.dev2@appzeon.com", UserRole.DEVELOPER)
+    return {
+        "admin": {"id": admin_id, "headers": admin_h},
+        "pm1": {"id": pm1_id, "headers": pm1_h},
+        "pm2": {"id": pm2_id, "headers": pm2_h},
+        "dev1": {"id": dev1_id, "headers": dev1_h},
+        "dev2": {"id": dev2_id, "headers": dev2_h},
+    }
+
+
+@pytest.fixture
+async def sample_project(
+    test_db: AsyncIOMotorDatabase, seeded_users: dict[str, dict]
+) -> dict[str, str]:
+    """Insert a sample project managed by pm1 with dev1 as member."""
+    from bson import ObjectId
+
+    now = utc_now()
+    project = ProjectDocument(
+        name="Fixture Project",
+        description="Shared test project",
+        status=ProjectStatus.ACTIVE,
+        start_date=now - timedelta(days=5),
+        end_date=now + timedelta(days=20),
+        manager_id=ObjectId(seeded_users["pm1"]["id"]),
+        member_ids=[ObjectId(seeded_users["dev1"]["id"])],
+        created_by=ObjectId(seeded_users["admin"]["id"]),
+        created_at=now,
+        updated_at=now,
+    )
+    await test_db["projects"].insert_one(project.model_dump(by_alias=True))
+    return {"id": str(project.id), "name": project.name}
+
+
+@pytest.fixture
+async def sample_task(
+    test_db: AsyncIOMotorDatabase,
+    seeded_users: dict[str, dict],
+    sample_project: dict[str, str],
+) -> dict[str, str]:
+    """Insert a sample task inside sample_project assigned to dev1."""
+    from bson import ObjectId
+
+    now = utc_now()
+    task = TaskDocument(
+        title="Fixture Task",
+        description="Shared test task",
+        project_id=ObjectId(sample_project["id"]),
+        assigned_to=ObjectId(seeded_users["dev1"]["id"]),
+        created_by=ObjectId(seeded_users["pm1"]["id"]),
+        priority=TaskPriority.HIGH,
+        status=TaskStatus.PENDING,
+        start_date=now - timedelta(days=1),
+        due_date=now + timedelta(days=5),
+        created_at=now,
+        updated_at=now,
+    )
+    await test_db["tasks"].insert_one(task.model_dump(by_alias=True))
+    return {"id": str(task.id), "title": task.title, "project_id": sample_project["id"]}

@@ -1,6 +1,10 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
 from httpx import AsyncClient
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
+from app.core.config import get_settings
 from app.core.security import create_access_token
 
 
@@ -189,3 +193,68 @@ async def test_change_password_flow(client: AsyncClient) -> None:
         json={"email": "sana@appzeon.com", "password": "NewPassword123"},
     )
     assert relogin.status_code == 200
+
+
+async def test_expired_and_tampered_tokens_rejected(
+    client: AsyncClient, seeded_users: dict[str, dict]
+) -> None:
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+
+    expired_token = jwt.encode(
+        {
+            "sub": seeded_users["dev1"]["id"],
+            "role": "developer",
+            "iat": now - timedelta(minutes=120),
+            "exp": now - timedelta(minutes=5),
+        },
+        settings.jwt_secret_key,
+        algorithm=settings.jwt_algorithm,
+    )
+    expired_resp = await client.get(
+        "/auth/me", headers={"Authorization": f"Bearer {expired_token}"}
+    )
+    assert expired_resp.status_code == 401
+    assert expired_resp.json()["detail"] == "Token has expired"
+
+    tampered_token = jwt.encode(
+        {
+            "sub": seeded_users["dev1"]["id"],
+            "role": "admin",
+            "iat": now,
+            "exp": now + timedelta(minutes=30),
+        },
+        "wrong-signing-secret-key-at-least-32-bytes",
+        algorithm=settings.jwt_algorithm,
+    )
+    tampered_resp = await client.get(
+        "/auth/me", headers={"Authorization": f"Bearer {tampered_token}"}
+    )
+    assert tampered_resp.status_code == 401
+    assert tampered_resp.json()["code"] == "unauthorized"
+
+
+async def test_admin_deactivated_user_token_and_login_rejected(
+    client: AsyncClient, seeded_users: dict[str, dict]
+) -> None:
+    dev_id = seeded_users["dev1"]["id"]
+    dev_headers = seeded_users["dev1"]["headers"]
+    admin_headers = seeded_users["admin"]["headers"]
+
+    assert (await client.get("/auth/me", headers=dev_headers)).status_code == 200
+
+    deactivate = await client.put(
+        f"/users/{dev_id}",
+        headers=admin_headers,
+        json={"is_active": False},
+    )
+    assert deactivate.status_code == 200
+    assert deactivate.json()["is_active"] is False
+
+    assert (await client.get("/auth/me", headers=dev_headers)).status_code == 401
+    assert (await client.get("/tasks", headers=dev_headers)).status_code == 401
+    login_blocked = await client.post(
+        "/auth/login",
+        json={"email": "fx.dev1@appzeon.com", "password": "Password123"},
+    )
+    assert login_blocked.status_code == 401
