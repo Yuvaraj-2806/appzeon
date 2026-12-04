@@ -20,9 +20,17 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000"
 
-    default_admin_name: str = "System Admin"
+    default_admin_name: str = "Admin"
     default_admin_email: str = "admin@appzeon.com"
     default_admin_password: str = Field(..., min_length=8)
+
+    default_pm_name: str = "Project Manager"
+    default_pm_email: str = "pm@appzeon.com"
+    default_pm_password: str = Field(..., min_length=8)
+
+    default_dev_name: str = "Developer"
+    default_dev_email: str = "dev@appzeon.com"
+    default_dev_password: str = Field(..., min_length=8)
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
