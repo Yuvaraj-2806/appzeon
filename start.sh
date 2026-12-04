@@ -98,9 +98,6 @@ fi
 if [ ! -d "$BACKEND_DIR/.venv" ]; then
   echo "Creating Python virtual environment..."
   "$PYTHON_BIN" -m venv "$BACKEND_DIR/.venv" || fail "Failed to create backend/.venv."
-  NEED_PIP_INSTALL=1
-else
-  NEED_PIP_INSTALL=0
 fi
 
 if [ -x "$BACKEND_DIR/.venv/Scripts/python.exe" ]; then
@@ -111,9 +108,22 @@ else
   fail "Could not locate Python inside backend/.venv."
 fi
 
-if [ "$NEED_PIP_INSTALL" -eq 1 ]; then
+if ! "$VENV_PYTHON" -c "import fastapi, uvicorn, motor, pymongo, pytest" >/dev/null 2>&1; then
   echo "Installing backend dependencies..."
-  "$VENV_PYTHON" -m pip install -r "$BACKEND_DIR/requirements.txt" || fail "Failed to install backend requirements."
+  PIP_CERT_ARG=""
+  case "$(uname -s 2>/dev/null || echo Unknown)" in
+    MINGW*|MSYS*|CYGWIN*)
+      if [ -z "${PIP_CERT:-}" ]; then
+        WIN_CA="$("$VENV_PYTHON" -c "import os, ssl, tempfile; p = os.path.join(tempfile.gettempdir(), 'appzeon_win_ca.pem'); certs = [ssl.DER_cert_to_PEM_cert(c) for s in ('ROOT', 'CA') for c, enc, _ in ssl.enum_certificates(s) if enc == 'x509_asn']; open(p, 'w', encoding='ascii').write(''.join(certs)); print(p)" 2>/dev/null || true)"
+        [ -n "$WIN_CA" ] && PIP_CERT_ARG="$WIN_CA"
+      fi
+      ;;
+  esac
+  if [ -n "$PIP_CERT_ARG" ]; then
+    PIP_CERT="$PIP_CERT_ARG" "$VENV_PYTHON" -m pip install -r "$BACKEND_DIR/requirements.txt" || fail "Failed to install backend requirements."
+  else
+    "$VENV_PYTHON" -m pip install -r "$BACKEND_DIR/requirements.txt" || fail "Failed to install backend requirements."
+  fi
 fi
 
 if ! (cd "$BACKEND_DIR" && "$VENV_PYTHON" -c "from pymongo import MongoClient; from app.core.config import get_settings; s = get_settings(); MongoClient(s.mongodb_uri, serverSelectionTimeoutMS=3000).admin.command('ping')" >/dev/null 2>&1); then
