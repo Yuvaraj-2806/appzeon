@@ -10,10 +10,18 @@ from app.core.exceptions import (
     ForbiddenException,
     NotFoundException,
 )
-from app.models import TaskDocument, TaskPriority, TaskStatus, UserRole
+from app.models import (
+    ActivityAction,
+    ActivityEntityType,
+    TaskDocument,
+    TaskPriority,
+    TaskStatus,
+    UserRole,
+)
 from app.schemas.auth import UserResponse
 from app.schemas.common import PaginatedResponse
 from app.schemas.task import TaskCreateRequest, TaskResponse, TaskUpdateRequest
+from app.services.activity_service import record_activity
 from app.utils.dates import ensure_utc
 from app.utils.object_id import parse_object_id, utc_now
 from app.utils.pagination import fetch_names_by_ids, paginate_query
@@ -108,6 +116,16 @@ async def create_task(
     )
     payload = task_doc.model_dump(by_alias=True)
     await db["tasks"].insert_one(payload)
+    await record_activity(
+        db,
+        entity_type=ActivityEntityType.TASK,
+        entity_id=payload["_id"],
+        project_id=project["_id"],
+        task_id=payload["_id"],
+        actor_id=ObjectId(current_user.id),
+        action=ActivityAction.TASK_CREATED,
+        new_value=data.title,
+    )
     items = await _hydrate_tasks(db, [payload])
     return items[0]
 
@@ -227,6 +245,71 @@ async def update_task(
 
     updates["updated_at"] = utc_now()
     await db["tasks"].update_one({"_id": existing["_id"]}, {"$set": updates})
+
+    actor_oid = ObjectId(current_user.id)
+    target_project_oid = updates.get("project_id", existing["project_id"])
+
+    if "status" in updates and updates["status"] != existing["status"]:
+        await record_activity(
+            db,
+            entity_type=ActivityEntityType.TASK,
+            entity_id=existing["_id"],
+            project_id=target_project_oid,
+            task_id=existing["_id"],
+            actor_id=actor_oid,
+            action=ActivityAction.STATUS_CHANGED,
+            old_value=existing["status"],
+            new_value=updates["status"],
+        )
+
+    if "assigned_to" in updates and updates["assigned_to"] != existing.get("assigned_to"):
+        old_assignee = str(existing["assigned_to"]) if existing.get("assigned_to") else None
+        new_assignee = str(updates["assigned_to"]) if updates["assigned_to"] else None
+        await record_activity(
+            db,
+            entity_type=ActivityEntityType.TASK,
+            entity_id=existing["_id"],
+            project_id=target_project_oid,
+            task_id=existing["_id"],
+            actor_id=actor_oid,
+            action=ActivityAction.ASSIGNMENT_CHANGED,
+            old_value=old_assignee,
+            new_value=new_assignee,
+        )
+
+    old_diff: dict[str, Any] = {}
+    new_diff: dict[str, Any] = {}
+    for field in ("title", "description", "priority", "start_date", "due_date", "project_id"):
+        if field not in updates:
+            continue
+        old_val = existing.get(field)
+        new_val = updates[field]
+        if field in ("start_date", "due_date"):
+            old_cmp = ensure_utc(old_val).isoformat()
+            new_cmp = ensure_utc(new_val).isoformat()
+        elif field == "project_id":
+            old_cmp = str(old_val)
+            new_cmp = str(new_val)
+        else:
+            old_cmp = old_val
+            new_cmp = new_val
+        if old_cmp != new_cmp:
+            old_diff[field] = old_cmp
+            new_diff[field] = new_cmp
+
+    if new_diff:
+        await record_activity(
+            db,
+            entity_type=ActivityEntityType.TASK,
+            entity_id=existing["_id"],
+            project_id=target_project_oid,
+            task_id=existing["_id"],
+            actor_id=actor_oid,
+            action=ActivityAction.TASK_UPDATED,
+            old_value=old_diff,
+            new_value=new_diff,
+        )
+
     updated = await db["tasks"].find_one({"_id": existing["_id"]})
     items = await _hydrate_tasks(db, [updated])
     return items[0]
@@ -256,6 +339,18 @@ async def update_task_status(
         {"_id": existing["_id"]},
         {"$set": {"status": new_status.value, "updated_at": utc_now()}},
     )
+    if new_status != current_status:
+        await record_activity(
+            db,
+            entity_type=ActivityEntityType.TASK,
+            entity_id=existing["_id"],
+            project_id=existing["project_id"],
+            task_id=existing["_id"],
+            actor_id=ObjectId(current_user.id),
+            action=ActivityAction.STATUS_CHANGED,
+            old_value=current_status.value,
+            new_value=new_status.value,
+        )
     updated = await db["tasks"].find_one({"_id": existing["_id"]})
     items = await _hydrate_tasks(db, [updated])
     return items[0]
@@ -264,6 +359,17 @@ async def update_task_status(
 async def delete_task(
     db: AsyncIOMotorDatabase, task_id: str, current_user: UserResponse
 ) -> None:
-    """Delete a task as an Admin or owning Project Manager."""
+    """Delete a task, its comments, and record the deletion."""
     existing = await get_task_with_access(db, task_id, current_user)
     await db["tasks"].delete_one({"_id": existing["_id"]})
+    await db["comments"].delete_many({"task_id": existing["_id"]})
+    await record_activity(
+        db,
+        entity_type=ActivityEntityType.TASK,
+        entity_id=existing["_id"],
+        project_id=existing["project_id"],
+        task_id=existing["_id"],
+        actor_id=ObjectId(current_user.id),
+        action=ActivityAction.TASK_DELETED,
+        old_value=existing["title"],
+    )
