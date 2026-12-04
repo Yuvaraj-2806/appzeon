@@ -11,7 +11,7 @@ os.environ["MONGODB_DB_NAME"] = "appzeon_test"
 from app.core.config import get_settings  # noqa: E402
 from app.core.database import ensure_collections_and_indexes, get_database  # noqa: E402
 from app.core.dependencies import require_roles  # noqa: E402
-from app.core.security import hash_password  # noqa: E402
+from app.core.security import create_access_token, hash_password  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import UserDocument, UserRole  # noqa: E402
 from app.schemas.auth import UserResponse  # noqa: E402
@@ -63,3 +63,27 @@ async def client(test_db: AsyncIOMotorDatabase) -> AsyncGenerator[AsyncClient, N
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://testserver") as async_client:
         yield async_client
+
+
+async def seed_user(
+    db: AsyncIOMotorDatabase,
+    name: str,
+    email: str,
+    role: UserRole,
+    password: str = "Password123",
+) -> tuple[str, dict[str, str]]:
+    """Insert a user into appzeon_test and return (id, Authorization header)."""
+    now = utc_now()
+    user = UserDocument(
+        name=name,
+        email=email,
+        password_hash=hash_password(password),
+        role=role,
+        is_active=True,
+        created_at=now,
+        updated_at=now,
+    )
+    await db["users"].insert_one(user.model_dump(by_alias=True))
+    user_id = str(user.id)
+    token = create_access_token(user_id, role.value)
+    return user_id, {"Authorization": f"Bearer {token}"}
