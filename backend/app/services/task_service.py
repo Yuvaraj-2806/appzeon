@@ -51,7 +51,7 @@ async def _validate_assignee(
     return assignee_oid
 
 
-async def _get_task_with_access(
+async def get_task_with_access(
     db: AsyncIOMotorDatabase, task_id: str, current_user: UserResponse
 ) -> dict[str, Any]:
     task_oid = parse_object_id(task_id, "task id")
@@ -185,7 +185,7 @@ async def get_task_by_id(
     db: AsyncIOMotorDatabase, task_id: str, current_user: UserResponse
 ) -> TaskResponse:
     """Return a single task if the caller is allowed to view it."""
-    task = await _get_task_with_access(db, task_id, current_user)
+    task = await get_task_with_access(db, task_id, current_user)
     items = await _hydrate_tasks(db, [task])
     return items[0]
 
@@ -197,7 +197,7 @@ async def update_task(
     current_user: UserResponse,
 ) -> TaskResponse:
     """Update task fields and assignment as an Admin or owning Project Manager."""
-    existing = await _get_task_with_access(db, task_id, current_user)
+    existing = await get_task_with_access(db, task_id, current_user)
     updates = data.model_dump(exclude_unset=True)
     if not updates:
         items = await _hydrate_tasks(db, [existing])
@@ -239,7 +239,7 @@ async def update_task_status(
     current_user: UserResponse,
 ) -> TaskResponse:
     """Update task status while enforcing developer transition restrictions."""
-    existing = await _get_task_with_access(db, task_id, current_user)
+    existing = await get_task_with_access(db, task_id, current_user)
     current_status = TaskStatus(existing["status"])
 
     if current_user.role == UserRole.DEVELOPER:
@@ -265,5 +265,5 @@ async def delete_task(
     db: AsyncIOMotorDatabase, task_id: str, current_user: UserResponse
 ) -> None:
     """Delete a task as an Admin or owning Project Manager."""
-    existing = await _get_task_with_access(db, task_id, current_user)
+    existing = await get_task_with_access(db, task_id, current_user)
     await db["tasks"].delete_one({"_id": existing["_id"]})

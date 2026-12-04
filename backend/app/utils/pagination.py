@@ -3,6 +3,8 @@ from typing import Any
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorCollection, AsyncIOMotorDatabase
 
+from app.models.enums import UserRole
+
 
 async def paginate_query(
     collection: AsyncIOMotorCollection,
@@ -38,3 +40,21 @@ async def fetch_names_by_ids(
         {field: 1},
     ).to_list(length=len(unique_ids))
     return {str(doc["_id"]): doc.get(field, "") for doc in docs}
+
+
+async def fetch_users_meta(
+    db: AsyncIOMotorDatabase, ids: list[ObjectId]
+) -> dict[str, tuple[str, UserRole]]:
+    """Fetch a mapping of string ObjectId -> (name, role) in a single $in query."""
+    unique_ids = list(dict.fromkeys(ids))
+    if not unique_ids:
+        return {}
+
+    docs = await db["users"].find(
+        {"_id": {"$in": unique_ids}},
+        {"name": 1, "role": 1},
+    ).to_list(length=len(unique_ids))
+    return {
+        str(doc["_id"]): (doc.get("name", ""), UserRole(doc["role"]))
+        for doc in docs
+    }
