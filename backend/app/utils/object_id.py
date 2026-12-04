@@ -16,7 +16,6 @@ def validate_object_id(value: Any) -> ObjectId:
 
 
 def parse_object_id(value: str, label: str = "id") -> ObjectId:
-    """Parse a string into ObjectId or raise BadRequestException."""
     if not ObjectId.is_valid(value):
         raise BadRequestException(f"Invalid {label}")
     return ObjectId(value)
@@ -31,5 +30,4 @@ PyObjectId = Annotated[
 
 
 def utc_now() -> datetime:
-    """Return current UTC timestamp."""
     return datetime.now(timezone.utc)

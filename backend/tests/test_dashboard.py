@@ -23,7 +23,6 @@ async def test_dashboards_empty_and_role_guards(
     assert (await client.get("/dashboard/developer", headers=admin_headers)).status_code == 403
     assert (await client.get("/dashboard/developer", headers=pm_headers)).status_code == 403
 
-    # Zero-task baseline returns 0.0 completion_percentage.
     admin_dash = await client.get("/dashboard/admin", headers=admin_headers)
     assert admin_dash.status_code == 200
     assert admin_dash.json()["total_tasks"] == 0
@@ -74,7 +73,6 @@ async def test_dashboards_aggregate_real_data_per_role(
         )
     ).json()
 
-    # PM1 tasks: 1 overdue Pending (Dev1), 1 In Progress (Dev1), 1 Completed (Dev2).
     await client.post(
         "/tasks",
         headers=pm1_headers,
@@ -114,7 +112,6 @@ async def test_dashboards_aggregate_real_data_per_role(
             "due_date": (now - timedelta(days=2)).isoformat(),
         },
     )
-    # PM2 task: 1 In Review (Dev2).
     await client.post(
         "/tasks",
         headers=pm2_headers,
@@ -129,7 +126,6 @@ async def test_dashboards_aggregate_real_data_per_role(
         },
     )
 
-    # Admin sees all 2 projects, 4 tasks (1 completed = 25.0%, 1 overdue).
     admin_data = (await client.get("/dashboard/admin", headers=admin_headers)).json()
     assert admin_data["total_projects"] == 2
     assert admin_data["total_tasks"] == 4
@@ -148,7 +144,6 @@ async def test_dashboards_aggregate_real_data_per_role(
         "Dev Two": 2,
     }
 
-    # PM1 sees only Project Alpha (3 tasks, 1 completed = 33.3%, 1 overdue).
     pm1_data = (await client.get("/dashboard/manager", headers=pm1_headers)).json()
     assert pm1_data["total_projects"] == 1
     assert pm1_data["total_tasks"] == 3
@@ -160,7 +155,6 @@ async def test_dashboards_aggregate_real_data_per_role(
         "Dev Two": 1,
     }
 
-    # Dev1 sees only 2 assigned tasks (0 completed = 0.0%, 1 overdue) and 2 upcoming deadlines.
     dev1_data = (await client.get("/dashboard/developer", headers=dev1_headers)).json()
     assert dev1_data["total_projects"] == 1
     assert dev1_data["total_tasks"] == 2

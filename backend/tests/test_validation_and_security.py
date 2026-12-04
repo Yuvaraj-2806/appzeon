@@ -17,7 +17,6 @@ async def test_invalid_inputs_and_pagination_limits(
     dev1_h = seeded_users["dev1"]["headers"]
     now = utc_now()
 
-    # Partial update with end_date/due_date earlier than existing start_date returns 400.
     assert (
         await client.put(
             f"/projects/{sample_project['id']}",
@@ -34,7 +33,6 @@ async def test_invalid_inputs_and_pagination_limits(
         )
     ).status_code == 400
 
-    # Invalid enum on user creation.
     assert (
         await client.post(
             "/users",
@@ -48,7 +46,6 @@ async def test_invalid_inputs_and_pagination_limits(
         )
     ).status_code == 422
 
-    # Empty or too-long fields rejected with 422.
     assert (
         await client.post(
             "/projects",
@@ -93,7 +90,6 @@ async def test_invalid_inputs_and_pagination_limits(
         )
     ).status_code == 422
 
-    # Invalid ObjectId returns clean 400 across all resource routes.
     for path in (
         "/users/not-an-id",
         "/projects/not-an-id",
@@ -106,7 +102,6 @@ async def test_invalid_inputs_and_pagination_limits(
         assert resp.status_code == 400
         assert resp.json()["code"] == "bad_request"
 
-    # page_size above max (100) rejected with 422.
     for path in (
         "/users?page_size=101",
         "/projects?page_size=101",

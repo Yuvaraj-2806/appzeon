@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import api, { getErrorMessage } from "@/lib/api";
 import { ROLE_LABELS, formatDate } from "@/lib/formatters";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import AppShell from "@/components/layout/AppShell";
 import RouteGuard from "@/components/layout/RouteGuard";
+import UserFormModal from "@/components/users/UserFormModal";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -20,20 +18,6 @@ import Pagination from "@/components/ui/Pagination";
 import Select from "@/components/ui/Select";
 import { SkeletonRows } from "@/components/ui/Spinner";
 import Table from "@/components/ui/Table";
-
-const createUserSchema = z.object({
-  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  role: z.enum(["admin", "project_manager", "developer"]),
-});
-
-const editUserSchema = z.object({
-  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
-  email: z.string().email("Enter a valid email"),
-  role: z.enum(["admin", "project_manager", "developer"]),
-  is_active: z.enum(["true", "false"]),
-});
 
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
@@ -47,19 +31,9 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [createOpen, setCreateOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [deletingUser, setDeletingUser] = useState(null);
-  const [modalError, setModalError] = useState("");
-
-  const createForm = useForm({
-    resolver: zodResolver(createUserSchema),
-    defaultValues: { name: "", email: "", password: "", role: "developer" },
-  });
-
-  const editForm = useForm({
-    resolver: zodResolver(editUserSchema),
-  });
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -82,48 +56,6 @@ export default function UsersPage() {
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
-
-  async function onCreate(values) {
-    setModalError("");
-    try {
-      await api.post("/users", values);
-      showToast("User created");
-      setCreateOpen(false);
-      createForm.reset({ name: "", email: "", password: "", role: "developer" });
-      loadUsers();
-    } catch (err) {
-      setModalError(getErrorMessage(err, "Could not create user."));
-    }
-  }
-
-  function openEdit(target) {
-    setModalError("");
-    setEditingUser(target);
-    editForm.reset({
-      name: target.name,
-      email: target.email,
-      role: target.role,
-      is_active: String(target.is_active),
-    });
-  }
-
-  async function onEdit(values) {
-    if (!editingUser) return;
-    setModalError("");
-    try {
-      await api.put(`/users/${editingUser.id}`, {
-        name: values.name,
-        email: values.email,
-        role: values.role,
-        is_active: values.is_active === "true",
-      });
-      showToast("User updated");
-      setEditingUser(null);
-      loadUsers();
-    } catch (err) {
-      setModalError(getErrorMessage(err, "Could not update user."));
-    }
-  }
 
   async function onConfirmDelete() {
     if (!deletingUser) return;
@@ -180,7 +112,10 @@ export default function UsersPage() {
               variant="ghost"
               size="sm"
               aria-label={`Edit ${row.name}`}
-              onClick={() => openEdit(row)}
+              onClick={() => {
+                setEditingUser(row);
+                setFormOpen(true);
+              }}
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
@@ -208,8 +143,8 @@ export default function UsersPage() {
         actions={
           <Button
             onClick={() => {
-              setModalError("");
-              setCreateOpen(true);
+              setEditingUser(null);
+              setFormOpen(true);
             }}
           >
             <Plus className="h-4 w-4" />
@@ -275,101 +210,13 @@ export default function UsersPage() {
           )}
         </div>
 
-        <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Create User">
-          {modalError && (
-            <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-              {modalError}
-            </div>
-          )}
-          <form onSubmit={createForm.handleSubmit(onCreate)} className="space-y-4" noValidate>
-            <Input
-              label="Name"
-              error={createForm.formState.errors.name?.message}
-              {...createForm.register("name")}
-            />
-            <Input
-              label="Email"
-              type="email"
-              error={createForm.formState.errors.email?.message}
-              {...createForm.register("email")}
-            />
-            <Input
-              label="Password"
-              type="password"
-              error={createForm.formState.errors.password?.message}
-              {...createForm.register("password")}
-            />
-            <Select
-              label="Role"
-              error={createForm.formState.errors.role?.message}
-              options={[
-                { value: "developer", label: "Developer" },
-                { value: "project_manager", label: "Project Manager" },
-                { value: "admin", label: "Admin" },
-              ]}
-              {...createForm.register("role")}
-            />
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" loading={createForm.formState.isSubmitting}>
-                Create User
-              </Button>
-            </div>
-          </form>
-        </Modal>
-
-        <Modal
-          isOpen={Boolean(editingUser)}
-          onClose={() => setEditingUser(null)}
-          title="Edit User"
-        >
-          {modalError && (
-            <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-              {modalError}
-            </div>
-          )}
-          <form onSubmit={editForm.handleSubmit(onEdit)} className="space-y-4" noValidate>
-            <Input
-              label="Name"
-              error={editForm.formState.errors.name?.message}
-              {...editForm.register("name")}
-            />
-            <Input
-              label="Email"
-              type="email"
-              error={editForm.formState.errors.email?.message}
-              {...editForm.register("email")}
-            />
-            <Select
-              label="Role"
-              options={[
-                { value: "developer", label: "Developer" },
-                { value: "project_manager", label: "Project Manager" },
-                { value: "admin", label: "Admin" },
-              ]}
-              {...editForm.register("role")}
-            />
-            <Select
-              label="Account Status"
-              disabled={editingUser?.id === currentUser?.id}
-              options={[
-                { value: "true", label: "Active" },
-                { value: "false", label: "Inactive" },
-              ]}
-              {...editForm.register("is_active")}
-            />
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="secondary" onClick={() => setEditingUser(null)}>
-                Cancel
-              </Button>
-              <Button type="submit" loading={editForm.formState.isSubmitting}>
-                Save Changes
-              </Button>
-            </div>
-          </form>
-        </Modal>
+        <UserFormModal
+          isOpen={formOpen}
+          onClose={() => setFormOpen(false)}
+          onSaved={loadUsers}
+          targetUser={editingUser}
+          isSelf={editingUser?.id === currentUser?.id}
+        />
 
         <Modal
           isOpen={Boolean(deletingUser)}

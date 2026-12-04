@@ -16,7 +16,6 @@ async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> UserResponse:
-    """Resolve and verify the authenticated active user from the Bearer JWT."""
     if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials:
         raise UnauthorizedException("Authentication credentials were not provided")
 
@@ -35,8 +34,6 @@ async def get_current_user(
 
 
 def require_roles(*allowed_roles: UserRole):
-    """Return a dependency that restricts access to the given user roles."""
-
     async def role_guard(current_user: UserResponse = Depends(get_current_user)) -> UserResponse:
         if current_user.role not in allowed_roles:
             raise ForbiddenException("You do not have permission to perform this action")

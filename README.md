@@ -190,7 +190,7 @@ See http://localhost:8000/docs for request schemas, response models, and bearer 
 
 ## Running Tests
 
-`backend/requirements.txt` includes both runtime and test dependencies (`pytest`, `pytest-asyncio`, `pytest-cov`, `httpx`). Tests run against an isolated `appzeon_test` database and drop it after each test.
+`backend/requirements.txt` includes both runtime and test dependencies (`pytest`, `pytest-asyncio`, `pytest-cov`, `httpx`). The test suite contains 55 tests across 8 test files (`backend/tests/`), runs against an isolated `appzeon_test` database, and drops it after each test.
 
 ```bash
 cd backend

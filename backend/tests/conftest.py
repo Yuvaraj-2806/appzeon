@@ -30,7 +30,6 @@ async def _test_admin_only(
 
 @pytest.fixture
 async def test_db() -> AsyncGenerator[AsyncIOMotorDatabase, None]:
-    """Provide a clean appzeon_test MongoDB database per test and drop it afterwards."""
     settings = get_settings()
     client = AsyncIOMotorClient(settings.mongodb_uri, serverSelectionTimeoutMS=5000)
     db = client["appzeon_test"]
@@ -60,7 +59,6 @@ async def test_db() -> AsyncGenerator[AsyncIOMotorDatabase, None]:
 
 @pytest.fixture
 async def client(test_db: AsyncIOMotorDatabase) -> AsyncGenerator[AsyncClient, None]:
-    """Return an async HTTPX client bound to the FastAPI app."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://testserver") as async_client:
         yield async_client
@@ -73,7 +71,6 @@ async def seed_user(
     role: UserRole,
     password: str = "Password123",
 ) -> tuple[str, dict[str, str]]:
-    """Insert a user into appzeon_test and return (id, Authorization header)."""
     now = utc_now()
     user = UserDocument(
         name=name,
@@ -92,7 +89,6 @@ async def seed_user(
 
 @pytest.fixture
 async def seeded_users(test_db: AsyncIOMotorDatabase) -> dict[str, dict]:
-    """Seed one admin, two project managers, and two developers with auth headers."""
     admin_id, admin_h = await seed_user(test_db, "Fixture Admin", "fx.admin@appzeon.com", UserRole.ADMIN)
     pm1_id, pm1_h = await seed_user(test_db, "Fixture PM1", "fx.pm1@appzeon.com", UserRole.PROJECT_MANAGER)
     pm2_id, pm2_h = await seed_user(test_db, "Fixture PM2", "fx.pm2@appzeon.com", UserRole.PROJECT_MANAGER)
@@ -111,7 +107,6 @@ async def seeded_users(test_db: AsyncIOMotorDatabase) -> dict[str, dict]:
 async def sample_project(
     test_db: AsyncIOMotorDatabase, seeded_users: dict[str, dict]
 ) -> dict[str, str]:
-    """Insert a sample project managed by pm1 with dev1 as member."""
     from bson import ObjectId
 
     now = utc_now()
@@ -137,7 +132,6 @@ async def sample_task(
     seeded_users: dict[str, dict],
     sample_project: dict[str, str],
 ) -> dict[str, str]:
-    """Insert a sample task inside sample_project assigned to dev1."""
     from bson import ObjectId
 
     now = utc_now()

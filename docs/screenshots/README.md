@@ -2,7 +2,7 @@
 
 Capture and save screenshots of the running application in this folder (`docs/screenshots/`).
 
-- [ ] `01-login.png` - Login page with demo account presets
+- [ ] `01-login.png` - Login page
 - [ ] `02-register.png` - Public developer registration page
 - [ ] `03-admin-dashboard.png` - Admin dashboard with status, priority, developer, and project charts
 - [ ] `04-user-management.png` - Admin users table with filters and create/edit modals

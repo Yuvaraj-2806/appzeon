@@ -62,7 +62,7 @@ async def test_role_restricted_endpoints_return_403(
     assert resp.json()["code"] == "forbidden"
 
 
-async def test_developer_cannot_access_other_developers_task_idor(
+async def test_developer_cannot_access_other_developers_task(
     client: AsyncClient,
     seeded_users: dict[str, dict],
     sample_task: dict[str, str],
@@ -71,7 +71,6 @@ async def test_developer_cannot_access_other_developers_task_idor(
     dev2_h = seeded_users["dev2"]["headers"]
     task_id = sample_task["id"]
 
-    # Seed a comment on dev1's task so comment delete/list IDOR can also be checked.
     comment_resp = await client.post(
         f"/tasks/{task_id}/comments",
         headers=dev1_h,
@@ -80,7 +79,6 @@ async def test_developer_cannot_access_other_developers_task_idor(
     assert comment_resp.status_code == 201
     comment_id = comment_resp.json()["id"]
 
-    # Dev2 changing task_id to Dev1's task gets 404 on readable/actionable endpoints, 403 on PM/Admin-only edits.
     assert (await client.get(f"/tasks/{task_id}", headers=dev2_h)).status_code == 404
     assert (
         await client.patch(
@@ -108,7 +106,7 @@ async def test_developer_cannot_access_other_developers_task_idor(
     assert (await client.delete(f"/tasks/{task_id}", headers=dev2_h)).status_code == 403
 
 
-async def test_pm_cannot_access_other_pms_project_or_task_idor(
+async def test_pm_cannot_access_other_pms_project_or_task(
     client: AsyncClient,
     seeded_users: dict[str, dict],
     sample_project: dict[str, str],
@@ -127,13 +125,11 @@ async def test_pm_cannot_access_other_pms_project_or_task_idor(
     assert comment_resp.status_code == 201
     comment_id = comment_resp.json()["id"]
 
-    # PM2 targeting PM1's project gets 404 on read and write.
     assert (await client.get(f"/projects/{project_id}", headers=pm2_h)).status_code == 404
     assert (
         await client.put(f"/projects/{project_id}", headers=pm2_h, json={"name": "Hijacked"})
     ).status_code == 404
 
-    # PM2 targeting PM1's task gets 404 across every method.
     assert (await client.get(f"/tasks/{task_id}", headers=pm2_h)).status_code == 404
     assert (
         await client.put(f"/tasks/{task_id}", headers=pm2_h, json={"title": "Hijacked"})

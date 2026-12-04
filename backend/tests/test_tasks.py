@@ -43,7 +43,6 @@ async def test_task_crud_assignment_and_validation(
     project_id = await _create_project_for_test(client, admin_headers, pm_id, [member_id])
     now = utc_now()
 
-    # Assigning a non-member developer is rejected.
     non_member_task = await client.post(
         "/tasks",
         headers=pm_headers,
@@ -57,7 +56,6 @@ async def test_task_crud_assignment_and_validation(
     )
     assert non_member_task.status_code == 400
 
-    # Invalid dates & invalid priority enum rejected with 422.
     assert (
         await client.post(
             "/tasks",
@@ -85,7 +83,6 @@ async def test_task_crud_assignment_and_validation(
         )
     ).status_code == 422
 
-    # Valid task creation and update.
     created = await client.post(
         "/tasks",
         headers=pm_headers,
@@ -148,17 +145,14 @@ async def test_task_authorization_and_status_workflow(
         )
     ).json()["id"]
 
-    # Dev2 cannot see Dev1's task (404), PM2 cannot touch PM1's task (404).
     assert (await client.get(f"/tasks/{task_id}", headers=dev2_headers)).status_code == 404
     assert (await client.get(f"/tasks/{task_id}", headers=pm2_headers)).status_code == 404
 
-    # Dev1 cannot edit fields or delete.
     assert (
         await client.put(f"/tasks/{task_id}", headers=dev1_headers, json={"title": "Edited"})
     ).status_code == 403
     assert (await client.delete(f"/tasks/{task_id}", headers=dev1_headers)).status_code == 403
 
-    # Dev1 cannot set status to Completed directly.
     assert (
         await client.patch(
             f"/tasks/{task_id}/status",
@@ -167,7 +161,6 @@ async def test_task_authorization_and_status_workflow(
         )
     ).status_code == 403
 
-    # Dev1 moves Pending -> In Progress -> In Review.
     in_prog = await client.patch(
         f"/tasks/{task_id}/status",
         headers=dev1_headers,
@@ -184,7 +177,6 @@ async def test_task_authorization_and_status_workflow(
     assert in_rev.status_code == 200
     assert in_rev.json()["status"] == "In Review"
 
-    # Dev1 cannot move task back from In Review.
     assert (
         await client.patch(
             f"/tasks/{task_id}/status",
@@ -193,7 +185,6 @@ async def test_task_authorization_and_status_workflow(
         )
     ).status_code == 403
 
-    # PM1 can send it back or mark Completed.
     sent_back = await client.patch(
         f"/tasks/{task_id}/status",
         headers=pm1_headers,
@@ -220,7 +211,6 @@ async def test_task_overdue_filter_and_pagination(
     project_id = await _create_project_for_test(client, admin_headers, pm_id, [dev_id])
     now = utc_now()
 
-    # Overdue task (past due_date, Pending).
     await client.post(
         "/tasks",
         headers=pm_headers,
@@ -234,7 +224,6 @@ async def test_task_overdue_filter_and_pagination(
             "due_date": (now - timedelta(days=1)).isoformat(),
         },
     )
-    # Past due_date but Completed -> NOT overdue.
     await client.post(
         "/tasks",
         headers=pm_headers,
@@ -247,7 +236,6 @@ async def test_task_overdue_filter_and_pagination(
             "due_date": (now - timedelta(days=2)).isoformat(),
         },
     )
-    # Future due_date -> NOT overdue.
     await client.post(
         "/tasks",
         headers=pm_headers,

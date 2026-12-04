@@ -4,7 +4,7 @@
 Tests use a separate MongoDB database named `appzeon_test` configured in `backend/tests/conftest.py`. Each test runs against a fresh `appzeon_test` database with collections, validators, and indexes initialized, and drops `appzeon_test` on teardown. The development database (`appzeon`) is never modified by tests.
 
 ## How to Run Tests
-From `backend/`:
+From `backend/` on Windows:
 
 ```bash
 .\.venv\Scripts\python.exe -m pytest -v
@@ -15,6 +15,8 @@ With coverage summary:
 ```bash
 .\.venv\Scripts\python.exe -m pytest -v --cov=app --cov-report=term-missing
 ```
+
+On Linux or macOS, replace `.\.venv\Scripts\python.exe` with `./.venv/bin/python`. The suite includes 55 tests across 8 test files.
 
 ## What Is Covered
 - **Authentication & JWT (`tests/test_auth.py`):** Public registration locked to `developer`, duplicate email `409`, login success/failure, wrong password, `/auth/me`, password change, missing/invalid/expired/tampered JWTs, invalid ObjectId in `sub`, and deactivated user rejection.
