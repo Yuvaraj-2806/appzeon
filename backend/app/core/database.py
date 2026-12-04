@@ -157,6 +157,7 @@ COLLECTION_INDEXES: dict[str, list[IndexModel]] = {
     "activity_logs": [
         IndexModel([("task_id", ASCENDING), ("created_at", DESCENDING)], name="idx_activity_task_created"),
         IndexModel([("project_id", ASCENDING), ("created_at", DESCENDING)], name="idx_activity_project_created"),
+        IndexModel([("created_at", DESCENDING)], name="idx_activity_created_at"),
         IndexModel([("actor_id", ASCENDING)], name="idx_activity_actor_id"),
     ],
 }

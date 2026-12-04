@@ -11,7 +11,7 @@ from app.core.exceptions import (
     ForbiddenException,
     NotFoundException,
 )
-from app.models import ProjectDocument, ProjectStatus, UserRole
+from app.models import ActivityAction, ActivityEntityType, ProjectDocument, ProjectStatus, UserRole
 from app.schemas.auth import UserResponse
 from app.schemas.common import PaginatedResponse
 from app.schemas.project import (
@@ -19,6 +19,7 @@ from app.schemas.project import (
     ProjectResponse,
     ProjectUpdateRequest,
 )
+from app.services.activity_service import record_activity
 from app.utils.dates import ensure_utc
 from app.utils.object_id import parse_object_id, utc_now
 from app.utils.pagination import fetch_names_by_ids, paginate_query
@@ -90,6 +91,15 @@ async def create_project(
     )
     payload = project_doc.model_dump(by_alias=True)
     await db["projects"].insert_one(payload)
+    await record_activity(
+        db,
+        entity_type=ActivityEntityType.PROJECT,
+        entity_id=payload["_id"],
+        project_id=payload["_id"],
+        actor_id=ObjectId(current_user.id),
+        action=ActivityAction.PROJECT_CREATED,
+        new_value=data.name,
+    )
     items = await _hydrate_projects(db, [payload])
     return items[0]
 
@@ -190,15 +200,64 @@ async def update_project(
 
     updates["updated_at"] = utc_now()
     await db["projects"].update_one({"_id": oid}, {"$set": updates})
+
+    old_diff: dict[str, Any] = {}
+    new_diff: dict[str, Any] = {}
+    for field in ("name", "description", "status", "start_date", "end_date", "manager_id", "member_ids"):
+        if field not in updates:
+            continue
+        old_val = existing.get(field)
+        new_val = updates[field]
+        if field in ("start_date", "end_date"):
+            old_cmp = ensure_utc(old_val).isoformat()
+            new_cmp = ensure_utc(new_val).isoformat()
+        elif field == "manager_id":
+            old_cmp = str(old_val)
+            new_cmp = str(new_val)
+        elif field == "member_ids":
+            old_cmp = [str(x) for x in (old_val or [])]
+            new_cmp = [str(x) for x in (new_val or [])]
+        else:
+            old_cmp = old_val
+            new_cmp = new_val
+        if old_cmp != new_cmp:
+            old_diff[field] = old_cmp
+            new_diff[field] = new_cmp
+
+    if new_diff:
+        await record_activity(
+            db,
+            entity_type=ActivityEntityType.PROJECT,
+            entity_id=oid,
+            project_id=oid,
+            actor_id=ObjectId(current_user.id),
+            action=ActivityAction.PROJECT_UPDATED,
+            old_value=old_diff,
+            new_value=new_diff,
+        )
+
     updated = await db["projects"].find_one({"_id": oid})
     items = await _hydrate_projects(db, [updated])
     return items[0]
 
 
-async def delete_project(db: AsyncIOMotorDatabase, project_id: str) -> None:
-    """Delete a project and all tasks belonging to it."""
+async def delete_project(
+    db: AsyncIOMotorDatabase, project_id: str, current_user: UserResponse
+) -> None:
+    """Delete a project, its tasks, and record the deletion."""
     oid = parse_object_id(project_id, "project id")
-    result = await db["projects"].delete_one({"_id": oid})
-    if result.deleted_count == 0:
+    existing = await db["projects"].find_one({"_id": oid})
+    if existing is None:
         raise NotFoundException("Project not found")
+    await db["projects"].delete_one({"_id": oid})
     await db["tasks"].delete_many({"project_id": oid})
+    await db["comments"].delete_many({"project_id": oid})
+    await record_activity(
+        db,
+        entity_type=ActivityEntityType.PROJECT,
+        entity_id=oid,
+        project_id=oid,
+        actor_id=ObjectId(current_user.id),
+        action=ActivityAction.PROJECT_DELETED,
+        old_value=existing["name"],
+    )

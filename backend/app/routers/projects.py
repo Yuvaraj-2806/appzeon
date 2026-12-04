@@ -108,8 +108,8 @@ async def update_project(
 )
 async def delete_project(
     project_id: str,
-    _: UserResponse = Depends(require_roles(UserRole.ADMIN)),
+    current_user: UserResponse = Depends(require_roles(UserRole.ADMIN)),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> None:
     """Delete a project and cascade-delete all tasks inside it."""
-    await project_service.delete_project(db, project_id)
+    await project_service.delete_project(db, project_id, current_user)
