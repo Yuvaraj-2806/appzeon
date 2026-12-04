@@ -164,7 +164,6 @@ COLLECTION_INDEXES: dict[str, list[IndexModel]] = {
 
 
 async def connect_to_mongo() -> AsyncIOMotorDatabase:
-    """Connect to MongoDB, verify connectivity, and initialize collections."""
     global _client, _database
     settings = get_settings()
     _client = AsyncIOMotorClient(settings.mongodb_uri, serverSelectionTimeoutMS=5000)
@@ -175,7 +174,6 @@ async def connect_to_mongo() -> AsyncIOMotorDatabase:
 
 
 async def close_mongo_connection() -> None:
-    """Close the shared MongoDB client connection."""
     global _client, _database
     if _client is not None:
         _client.close()
@@ -184,14 +182,12 @@ async def close_mongo_connection() -> None:
 
 
 def get_database() -> AsyncIOMotorDatabase:
-    """Return active MongoDB database instance."""
     if _database is None:
         raise RuntimeError("Database connection has not been initialized")
     return _database
 
 
 async def ping_database() -> bool:
-    """Check whether MongoDB responds to ping."""
     if _client is None:
         return False
     await _client.admin.command("ping")
@@ -199,7 +195,6 @@ async def ping_database() -> bool:
 
 
 async def ensure_collections_and_indexes(db: AsyncIOMotorDatabase) -> None:
-    """Create collections with schema validators and ensure indexes exist."""
     existing = set(await db.list_collection_names())
 
     for name, validator in COLLECTION_VALIDATORS.items():

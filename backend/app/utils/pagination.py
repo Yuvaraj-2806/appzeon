@@ -13,7 +13,6 @@ async def paginate_query(
     page: int,
     page_size: int,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Run a count and paginated find query on a MongoDB collection."""
     total = await collection.count_documents(filter_query)
     if total == 0:
         return [], 0
@@ -30,7 +29,6 @@ async def fetch_names_by_ids(
     ids: list[ObjectId],
     field: str = "name",
 ) -> dict[str, str]:
-    """Fetch a mapping of string ObjectId -> field value in a single $in query."""
     unique_ids = list(dict.fromkeys(ids))
     if not unique_ids:
         return {}
@@ -45,7 +43,6 @@ async def fetch_names_by_ids(
 async def fetch_users_meta(
     db: AsyncIOMotorDatabase, ids: list[ObjectId]
 ) -> dict[str, tuple[str, UserRole]]:
-    """Fetch a mapping of string ObjectId -> (name, role) in a single $in query."""
     unique_ids = list(dict.fromkeys(ids))
     if not unique_ids:
         return {}

@@ -64,12 +64,10 @@ async def test_comments_permissions_ordering_and_validation(
 
     assert (await client.get(f"/tasks/{task_id}/comments")).status_code == 401
 
-    # Empty or whitespace comment rejected with 422.
     assert (
         await client.post(f"/tasks/{task_id}/comments", headers=dev1_headers, json={"content": "   "})
     ).status_code == 422
 
-    # Unassigned developer and other PM get 404.
     assert (
         await client.post(f"/tasks/{task_id}/comments", headers=dev2_headers, json={"content": "Hi"})
     ).status_code == 404
@@ -77,7 +75,6 @@ async def test_comments_permissions_ordering_and_validation(
         await client.post(f"/tasks/{task_id}/comments", headers=pm2_headers, json={"content": "Hi"})
     ).status_code == 404
 
-    # Dev1 comments, PM1 replies, Admin comments.
     c1 = await client.post(
         f"/tasks/{task_id}/comments",
         headers=dev1_headers,
@@ -102,7 +99,6 @@ async def test_comments_permissions_ordering_and_validation(
     )
     assert c3.status_code == 201
 
-    # Oldest first ordering.
     listed = await client.get(f"/tasks/{task_id}/comments", headers=dev1_headers)
     assert listed.status_code == 200
     assert listed.json()["total"] == 3
@@ -112,7 +108,6 @@ async def test_comments_permissions_ordering_and_validation(
         "Looks on track",
     ]
 
-    # PM1 cannot delete Dev1's comment (403); Dev1 can delete own comment (204); Admin can delete PM1's (204).
     dev_comment_id = c1.json()["id"]
     pm_comment_id = c2.json()["id"]
     assert (
@@ -138,7 +133,6 @@ async def test_activity_logging_on_status_assignment_and_projects(
         client, admin_headers, pm_id, pm_headers, [dev1_id, dev2_id], dev1_id
     )
 
-    # Developer updates status -> logs status_changed.
     assert (
         await client.patch(
             f"/tasks/{task_id}/status",
@@ -147,7 +141,6 @@ async def test_activity_logging_on_status_assignment_and_projects(
         )
     ).status_code == 200
 
-    # PM changes assignee -> logs assignment_changed with developer names resolved.
     assert (
         await client.put(
             f"/tasks/{task_id}",
@@ -156,7 +149,6 @@ async def test_activity_logging_on_status_assignment_and_projects(
         )
     ).status_code == 200
 
-    # Dev1 no longer assigned -> gets 404 on task activity; Dev2 can view.
     assert (await client.get(f"/tasks/{task_id}/activity", headers=dev1_headers)).status_code == 404
 
     task_act = await client.get(f"/tasks/{task_id}/activity", headers=dev2_headers)
@@ -176,11 +168,9 @@ async def test_activity_logging_on_status_assignment_and_projects(
     assert items[1]["actor_name"] == "Dev Ananya"
     assert items[1]["actor_role"] == "developer"
 
-    # Overall /activity is Admin only.
     assert (await client.get("/activity", headers=pm_headers)).status_code == 403
     assert (await client.get("/activity", headers=dev2_headers)).status_code == 403
 
-    # Update and delete project, then verify /activity?project_id=... includes project events.
     assert (
         await client.put(f"/projects/{proj_id}", headers=admin_headers, json={"status": "Completed"})
     ).status_code == 200

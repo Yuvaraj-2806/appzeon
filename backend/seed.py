@@ -21,7 +21,6 @@ from app.utils.object_id import utc_now
 
 
 async def seed_database() -> None:
-    """Populate MongoDB with initial admin, team members, projects, tasks, comments, and logs."""
     settings = get_settings()
     db = await connect_to_mongo()
     now = utc_now()

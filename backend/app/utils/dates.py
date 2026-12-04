@@ -5,14 +5,12 @@ from pydantic import BeforeValidator
 
 
 def ensure_utc(value: datetime) -> datetime:
-    """Attach UTC timezone if naive, or convert to UTC."""
     if value.tzinfo is None:
         return value.replace(tzinfo=timezone.utc)
     return value.astimezone(timezone.utc)
 
 
 def parse_utc_datetime(value: Any) -> datetime:
-    """Normalize ISO dates and datetimes into timezone-aware UTC datetimes."""
     if isinstance(value, datetime):
         return ensure_utc(value)
     if isinstance(value, date):

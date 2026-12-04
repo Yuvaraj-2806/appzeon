@@ -35,7 +35,6 @@ async def test_project_crud_and_cascade_task_delete(
     assert proj["manager_name"] == "PM Priya"
     assert proj["members"] == [{"id": dev_id, "name": "Dev Ananya"}]
 
-    # Create a task inside the project so we can verify cascade delete.
     task_resp = await client.post(
         "/tasks",
         headers=pm_headers,
@@ -67,7 +66,6 @@ async def test_project_validation_and_role_access(
     now = utc_now()
     assert (await client.get("/projects")).status_code == 401
 
-    # Developer cannot create a project.
     dev_create = await client.post(
         "/projects",
         headers=dev1_headers,
@@ -80,7 +78,6 @@ async def test_project_validation_and_role_access(
     )
     assert dev_create.status_code == 403
 
-    # Invalid dates and invalid enum return 422.
     bad_dates = await client.post(
         "/projects",
         headers=admin_headers,
@@ -106,7 +103,6 @@ async def test_project_validation_and_role_access(
     )
     assert bad_enum.status_code == 422
 
-    # Non-PM cannot be manager_id.
     bad_mgr = await client.post(
         "/projects",
         headers=admin_headers,
@@ -148,13 +144,11 @@ async def test_project_validation_and_role_access(
         )
     ).json()
 
-    # PM2 cannot view or edit PM1's project.
     assert (await client.get(f"/projects/{p1['id']}", headers=pm2_headers)).status_code == 404
     assert (
         await client.put(f"/projects/{p1['id']}", headers=pm2_headers, json={"name": "Hijack"})
     ).status_code == 404
 
-    # PM1 can update members on own project, but cannot reassign manager_id.
     pm1_add_dev = await client.put(
         f"/projects/{p1['id']}",
         headers=pm1_headers,
@@ -170,13 +164,11 @@ async def test_project_validation_and_role_access(
     )
     assert pm1_reassign.status_code == 403
 
-    # Developer1 cannot view Beta Project (not a member -> 404) or edit Alpha (403).
     assert (await client.get(f"/projects/{p2['id']}", headers=dev1_headers)).status_code == 404
     assert (
         await client.put(f"/projects/{p1['id']}", headers=dev1_headers, json={"name": "Nope"})
     ).status_code == 403
 
-    # Pagination check for Admin.
     page1 = await client.get("/projects?page=1&page_size=1&sort_by=name&sort_order=asc", headers=admin_headers)
     assert page1.status_code == 200
     assert page1.json()["total"] == 2

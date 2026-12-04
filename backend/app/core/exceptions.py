@@ -45,8 +45,6 @@ def _error_body(code: str, detail: str, errors: list[dict] | None = None) -> dic
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Register global exception handlers with a consistent JSON response shape."""
-
     @app.exception_handler(AppException)
     async def handle_app_exception(request: Request, exc: AppException) -> JSONResponse:
         headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None

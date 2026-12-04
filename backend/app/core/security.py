@@ -9,18 +9,15 @@ from app.core.exceptions import UnauthorizedException
 
 
 def hash_password(password: str) -> str:
-    """Hash a plaintext password with bcrypt."""
     salt = bcrypt.gensalt()
     return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
 
 
 def verify_password(plain_password: str, password_hash: str) -> bool:
-    """Verify a plaintext password against a stored bcrypt hash."""
     return bcrypt.checkpw(plain_password.encode("utf-8"), password_hash.encode("utf-8"))
 
 
 def create_access_token(user_id: str, role: str) -> str:
-    """Create a signed JWT access token with expiration from settings."""
     settings = get_settings()
     now = datetime.now(timezone.utc)
     payload = {
@@ -33,7 +30,6 @@ def create_access_token(user_id: str, role: str) -> str:
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
-    """Decode and validate a JWT access token."""
     settings = get_settings()
     try:
         payload = jwt.decode(
