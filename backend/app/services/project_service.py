@@ -19,6 +19,7 @@ from app.schemas.project import (
     ProjectResponse,
     ProjectUpdateRequest,
 )
+from app.utils.dates import ensure_utc
 from app.utils.object_id import parse_object_id, utc_now
 from app.utils.pagination import fetch_names_by_ids, paginate_query
 
@@ -175,8 +176,8 @@ async def update_project(
         items = await _hydrate_projects(db, [existing])
         return items[0]
 
-    new_start = updates.get("start_date", existing["start_date"])
-    new_end = updates.get("end_date", existing["end_date"])
+    new_start = ensure_utc(updates.get("start_date", existing["start_date"]))
+    new_end = ensure_utc(updates.get("end_date", existing["end_date"]))
     if new_end < new_start:
         raise BadRequestException("Project end date cannot be earlier than start date")
 
