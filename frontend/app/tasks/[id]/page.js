@@ -3,50 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Trash2 } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { ArrowLeft } from "lucide-react";
 import api, { getErrorMessage } from "@/lib/api";
-import {
-  ACTION_LABELS,
-  ROLE_LABELS,
-  formatDate,
-  formatDateTime,
-} from "@/lib/formatters";
+import { formatDate, formatDateTime } from "@/lib/formatters";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import AppShell from "@/components/layout/AppShell";
 import RouteGuard from "@/components/layout/RouteGuard";
+import TaskActivity from "@/components/tasks/TaskActivity";
+import TaskComments from "@/components/tasks/TaskComments";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
-import Pagination from "@/components/ui/Pagination";
 import { SkeletonRows } from "@/components/ui/Spinner";
-import Textarea from "@/components/ui/Textarea";
-
-const commentSchema = z.object({
-  content: z
-    .string()
-    .trim()
-    .min(1, "Comment cannot be empty")
-    .max(1000, "Comment cannot exceed 1000 characters"),
-});
-
-function formatActivityDetail(item) {
-  if (item.action === "status_changed" || item.action === "assignment_changed") {
-    const fromVal = item.old_value ?? "Unassigned";
-    const toVal = item.new_value ?? "Unassigned";
-    return `${fromVal} -> ${toVal}`;
-  }
-  if (typeof item.new_value === "string") return item.new_value;
-  if (typeof item.old_value === "string") return item.old_value;
-  if (item.new_value && typeof item.new_value === "object") {
-    return Object.keys(item.new_value).join(", ");
-  }
-  return "";
-}
 
 export default function TaskDetailPage() {
   const { id } = useParams();
@@ -65,16 +35,6 @@ export default function TaskDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [statusLoading, setStatusLoading] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(commentSchema),
-    defaultValues: { content: "" },
-  });
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -114,18 +74,19 @@ export default function TaskDetailPage() {
     }
   }
 
-  async function onAddComment(values) {
+  async function handleAddComment(content) {
     try {
-      await api.post(`/tasks/${id}/comments`, { content: values.content });
-      reset({ content: "" });
+      await api.post(`/tasks/${id}/comments`, { content });
       showToast("Comment added");
       await loadAll();
+      return true;
     } catch (err) {
       showToast(getErrorMessage(err, "Could not add comment."), "error");
+      return false;
     }
   }
 
-  async function onDeleteComment(commentId) {
+  async function handleDeleteComment(commentId) {
     try {
       await api.delete(`/tasks/${id}/comments/${commentId}`);
       showToast("Comment deleted");
@@ -229,122 +190,21 @@ export default function TaskDetailPage() {
             </Card>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card title={`Comments (${commentTotal})`}>
-                <div className="space-y-4">
-                  {comments.length === 0 ? (
-                    <p className="text-sm text-slate-500">No comments yet.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {comments.map((comment) => {
-                        const canDelete =
-                          user?.role === "admin" || user?.id === comment.author_id;
-                        return (
-                          <div
-                            key={comment.id}
-                            className="rounded-lg border border-slate-100 bg-slate-50 p-3"
-                          >
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium text-slate-900">
-                                  {comment.author_name}
-                                </span>
-                                <Badge
-                                  value={comment.author_role}
-                                  label={ROLE_LABELS[comment.author_role]}
-                                />
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs text-slate-400">
-                                  {formatDateTime(comment.created_at)}
-                                </span>
-                                {canDelete && (
-                                  <button
-                                    type="button"
-                                    aria-label="Delete comment"
-                                    onClick={() => onDeleteComment(comment.id)}
-                                    className="text-slate-400 hover:text-red-600"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                            <p className="text-sm text-slate-700 whitespace-pre-line">
-                              {comment.content}
-                            </p>
-                          </div>
-                        );
-                      })}
-                      <Pagination
-                        page={commentPage}
-                        pageSize={20}
-                        total={commentTotal}
-                        onPageChange={setCommentPage}
-                      />
-                    </div>
-                  )}
-
-                  <form
-                    onSubmit={handleSubmit(onAddComment)}
-                    className="space-y-3 pt-2 border-t border-slate-100"
-                    noValidate
-                  >
-                    <Textarea
-                      label="Add a comment"
-                      placeholder="Write a progress update or review note..."
-                      error={errors.content?.message}
-                      {...register("content")}
-                    />
-                    <div className="flex justify-end">
-                      <Button type="submit" size="sm" loading={isSubmitting}>
-                        Post Comment
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-              </Card>
-
-              <Card title={`Activity History (${activityTotal})`}>
-                {activity.length === 0 ? (
-                  <p className="text-sm text-slate-500">No activity recorded yet.</p>
-                ) : (
-                  <div>
-                    <ul className="divide-y divide-slate-100">
-                      {activity.map((item) => {
-                        const detail = formatActivityDetail(item);
-                        return (
-                          <li key={item.id} className="py-3 first:pt-0 last:pb-0 text-sm">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-medium text-slate-900">
-                                  {item.actor_name}
-                                </span>
-                                <Badge
-                                  value={item.actor_role}
-                                  label={ROLE_LABELS[item.actor_role]}
-                                />
-                              </div>
-                              <span className="text-xs text-slate-400">
-                                {formatDateTime(item.created_at)}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-slate-700">
-                              {ACTION_LABELS[item.action] || item.action}
-                              {detail ? `: ${detail}` : ""}
-                            </p>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <Pagination
-                      page={activityPage}
-                      pageSize={10}
-                      total={activityTotal}
-                      onPageChange={setActivityPage}
-                    />
-                  </div>
-                )}
-              </Card>
+              <TaskComments
+                comments={comments}
+                total={commentTotal}
+                page={commentPage}
+                onPageChange={setCommentPage}
+                currentUser={user}
+                onAdd={handleAddComment}
+                onDelete={handleDeleteComment}
+              />
+              <TaskActivity
+                items={activity}
+                total={activityTotal}
+                page={activityPage}
+                onPageChange={setActivityPage}
+              />
             </div>
           </div>
         )}
