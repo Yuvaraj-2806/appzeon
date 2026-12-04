@@ -12,6 +12,7 @@ from app.models import UserDocument, UserRole
 from app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
+    ProfileUpdateRequest,
     RegisterRequest,
     TokenResponse,
     UserResponse,
@@ -74,3 +75,18 @@ async def change_user_password(
         {"_id": oid},
         {"$set": {"password_hash": hash_password(data.new_password), "updated_at": utc_now()}},
     )
+
+
+async def update_profile(
+    db: AsyncIOMotorDatabase, user_id: str, data: ProfileUpdateRequest
+) -> UserResponse:
+    """Update the authenticated user's display name."""
+    oid = parse_object_id(user_id, "user id")
+    await db["users"].update_one(
+        {"_id": oid},
+        {"$set": {"name": data.name, "updated_at": utc_now()}},
+    )
+    updated = await db["users"].find_one({"_id": oid})
+    if updated is None:
+        raise NotFoundException("User not found")
+    return UserResponse.from_doc(updated)

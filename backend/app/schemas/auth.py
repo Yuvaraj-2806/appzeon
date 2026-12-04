@@ -39,6 +39,18 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=8, max_length=128)
 
 
+class ProfileUpdateRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Name must be at least 2 characters")
+        return cleaned
+
+
 class UserResponse(BaseModel):
     id: str
     name: str
