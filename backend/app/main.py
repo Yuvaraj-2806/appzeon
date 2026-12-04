@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.database import close_mongo_connection, connect_to_mongo, ping_database
 from app.core.exceptions import register_exception_handlers
-from app.routers import auth, projects, tasks, users
+from app.routers import activity, auth, comments, dashboard, projects, tasks, users
 
 settings = get_settings()
 
@@ -20,7 +20,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
 )
 
@@ -38,6 +38,9 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(projects.router)
 app.include_router(tasks.router)
+app.include_router(comments.router)
+app.include_router(activity.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/health", tags=["Health"])
