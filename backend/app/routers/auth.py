@@ -7,6 +7,7 @@ from app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
     MessageResponse,
+    ProfileUpdateRequest,
     RegisterRequest,
     TokenResponse,
     UserResponse,
@@ -51,6 +52,20 @@ async def login(
 async def get_me(current_user: UserResponse = Depends(get_current_user)) -> UserResponse:
     """Return the profile of the signed-in user."""
     return current_user
+
+
+@router.put(
+    "/me",
+    response_model=UserResponse,
+    summary="Update the currently authenticated user's name",
+)
+async def update_me(
+    payload: ProfileUpdateRequest,
+    current_user: UserResponse = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+) -> UserResponse:
+    """Update the display name of the signed-in user."""
+    return await auth_service.update_profile(db, current_user.id, payload)
 
 
 @router.post(

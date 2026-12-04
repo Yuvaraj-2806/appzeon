@@ -258,3 +258,17 @@ async def test_admin_deactivated_user_token_and_login_rejected(
         json={"email": "fx.dev1@appzeon.com", "password": "Password123"},
     )
     assert login_blocked.status_code == 401
+
+
+async def test_update_profile_name(
+    client: AsyncClient, seeded_users: dict[str, dict]
+) -> None:
+    dev_h = seeded_users["dev1"]["headers"]
+    resp = await client.put("/auth/me", headers=dev_h, json={"name": "Updated Dev Name"})
+    assert resp.status_code == 200
+    assert resp.json()["name"] == "Updated Dev Name"
+    assert resp.json()["role"] == "developer"
+
+    me = await client.get("/auth/me", headers=dev_h)
+    assert me.status_code == 200
+    assert me.json()["name"] == "Updated Dev Name"
